@@ -38,7 +38,7 @@
   },
   "scripts": {
     "build": "npm run clean && npm run bundle",
-    "bundle": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=cjs --outfile=dist/index.js --sourcemap --metafile=dist/meta.json --log-level=warning && node scripts/licenses.cjs",
+    "bundle": "tsc --noEmit && node scripts/bundle.cjs",
     "clean": "npm install && shx rm -rf dist/ out/ node_modules/ && npm ci",
     "typecheck": "tsc --noEmit",
     "test": "shx rm -rf out/ && tsc --ignoreConfig src/version.spec.ts --outDir out --module node16 --target es2020 --moduleResolution node16 --types node && node --test out/version.spec.js"
