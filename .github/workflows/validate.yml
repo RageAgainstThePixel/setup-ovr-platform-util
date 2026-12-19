@@ -6,11 +6,12 @@ on:
     branches: ['main']
   pull_request:
     branches: ['*']
+    types: [opened, synchronize, reopened, ready_for_review]
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 concurrency:
-  group: ${{ github.ref }}
-
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   changes:
     permissions:
@@ -20,8 +21,9 @@ jobs:
     uses: RageAgainstThePixel/workflows/.github/workflows/detect-changes.yml@main
   test:
     needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.code == 'true' && github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -33,8 +35,9 @@ jobs:
       - run: npm test
   validate:
     needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.code == 'true' && github.event.pull_request.draft == false }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     permissions:
       contents: read
     strategy:
@@ -52,7 +55,7 @@ jobs:
           echo "version: ${{ steps.setup-ovr-platform-util.outputs.version }}"
           "$OVR_PLATFORM_UTIL_PATH" version
         shell: bash
-  # the one required check: passes when every job passed or was skipped for a docs-only change
+  # the one required check: passes when every job passed or was skipped for a draft or a docs-only change
   validate-result:
     needs: [changes, test, validate]
     if: always()
